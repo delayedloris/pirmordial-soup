@@ -1,0 +1,64 @@
+:root {
+  --ink: #e8f0e4;
+  --mute: rgba(232, 240, 228, 0.55);
+  --glow: rgba(40, 90, 70, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06120e;
+}
+
+#c {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2.5rem 2rem 2rem;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--glow) 40%, rgba(4, 14, 10, 0.72));
+}
+
+.brand {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  font-style: italic;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+}
+
+.caption {
+  font-family: 'DM Sans', sans-serif;
+  font-size: clamp(0.8rem, 1.6vw, 0.95rem);
+  font-weight: 400;
+  color: var(--mute);
+  margin-top: 0.45rem;
+  max-width: 36rem;
+  letter-spacing: 0.01em;
+  transition: opacity 0.8s ease;
+}
+
+.caption.fade {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .hud {
+    padding: 1.5rem 1.15rem 1.25rem;
+  }
+}
