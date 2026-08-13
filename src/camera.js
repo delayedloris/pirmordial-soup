@@ -1,25 +1,9 @@
 import * as THREE from 'three'
 
-const CAPTIONS = [
-  'In the warm shallows, life begins to stir.',
-  'A solitary form drifts through nutrient haze.',
-  'Colors bloom where chemistry turns restless.',
-  'Two travelers pass without recognition.',
-  'Soft currents shepherd the earliest swimmers.',
-  'Something pulses — almost intentional.',
-  'The soup thickens with quiet ambition.',
-  'Spirals coil where heat meets darkness.',
-  'A brief encounter in endless water.',
-  'Light filters down; bodies answer.',
-  'Hunger has not yet learned its name.',
-  'Motion without mind, still somehow seeking.',
-]
-
 export class DocumentaryCamera {
-  constructor(camera, creatures, captionEl) {
+  constructor(camera, creatures) {
     this.camera = camera
     this.creatures = creatures
-    this.captionEl = captionEl
     this.mode = 'wide'
     this.target = null
     this.shotUntil = 0
@@ -29,24 +13,7 @@ export class DocumentaryCamera {
     this.desiredPos = new THREE.Vector3(10, 6, 14)
     this.desiredLook = new THREE.Vector3(0, 2, 0)
     this.panDir = new THREE.Vector3(1, 0, -0.3).normalize()
-    this._tmp = new THREE.Vector3()
-    this._tmp2 = new THREE.Vector3()
-    this.captionIdx = 0
     this._setShot('wide', 8)
-  }
-
-  _fadeCaption(text) {
-    if (!this.captionEl) return
-    this.captionEl.classList.add('fade')
-    setTimeout(() => {
-      this.captionEl.textContent = text
-      this.captionEl.classList.remove('fade')
-    }, 700)
-  }
-
-  _nextCaption() {
-    this.captionIdx = (this.captionIdx + 1) % CAPTIONS.length
-    this._fadeCaption(CAPTIONS[this.captionIdx])
   }
 
   _setShot(mode, duration) {
@@ -78,8 +45,6 @@ export class DocumentaryCamera {
       this.orbitRadius = 4 + Math.random() * 3
       this.orbitHeight = 1.5 + Math.random() * 2
     }
-
-    this._nextCaption()
   }
 
   _pickNextShot() {
@@ -98,7 +63,6 @@ export class DocumentaryCamera {
       this._pickNextShot()
     }
 
-    // Occasional hard cut mid-shot if something interesting happens
     if (this.cutCooldown <= 0 && Math.random() < 0.002) {
       this._pickNextShot()
     }
@@ -109,7 +73,6 @@ export class DocumentaryCamera {
       this.desiredLook.z += Math.cos(t * 0.12) * dt * 0.12
     } else if ((this.mode === 'follow' || this.mode === 'close') && this.target) {
       this.desiredPos.copy(this.target.position).add(this.offset)
-      // slow drift of offset
       this.offset.x += Math.sin(t * 0.2) * dt * 0.15
       this.offset.z += Math.cos(t * 0.18) * dt * 0.15
       this.desiredLook.copy(this.target.position)
@@ -124,10 +87,8 @@ export class DocumentaryCamera {
       this.desiredLook.copy(this.target.position)
     }
 
-    // Smooth documentary ease — slower for pans, snappier after cuts
     const lerp = this.cutCooldown > 0.5 ? 1 : 1 - Math.exp(-dt * 1.4)
     if (this.cutCooldown > 0.85) {
-      // hard cut
       this.camera.position.copy(this.desiredPos)
       this.look.copy(this.desiredLook)
     } else {
@@ -136,7 +97,6 @@ export class DocumentaryCamera {
     }
     this.camera.lookAt(this.look)
 
-    // Subtle dutch / breathe
     this.camera.rotateZ(Math.sin(t * 0.2) * 0.01)
   }
 }

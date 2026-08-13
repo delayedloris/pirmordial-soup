@@ -2,7 +2,7 @@
 
 A procedural Three.js nature-doc of colorful microbes drifting through warm nutrient haze. The camera pans slowly, then cuts to close-ups like a wildlife film.
 
-**Live:** https://delayedloris.github.io/pirmordial-soup/
+**Live:** https://delayedloris.github.io/primordial-soup/
 
 ## Run locally
 

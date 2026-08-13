@@ -4,7 +4,6 @@ import { createCreatures } from './creatures.js'
 import { DocumentaryCamera } from './camera.js'
 
 const canvas = document.getElementById('c')
-const captionEl = document.getElementById('caption')
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -45,7 +44,7 @@ scene.add(rim)
 
 const soup = createSoup(scene)
 const creatures = createCreatures(scene)
-const docCam = new DocumentaryCamera(camera, creatures, captionEl)
+const docCam = new DocumentaryCamera(camera, creatures)
 
 function onResize() {
   const w = window.innerWidth
