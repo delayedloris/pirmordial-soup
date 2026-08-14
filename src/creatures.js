@@ -126,10 +126,17 @@ export function createCreatures(scene) {
     mesh.scale.setScalar(baseScale)
     mesh.userData = {
       ...mesh.userData,
-      vel: new THREE.Vector3(rnd(-1.2, 1.2), rnd(-0.5, 0.5), rnd(-1.2, 1.2)),
-      spin: new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.9, 0.9), rnd(-0.5, 0.5)),
+      vel: new THREE.Vector3(),
+      targetVel: new THREE.Vector3(),
+      spin: new THREE.Vector3(rnd(-0.25, 0.25), rnd(-0.4, 0.4), rnd(-0.2, 0.2)),
       phase: rnd(0, Math.PI * 2),
-      wander: rnd(0.8, 2.2),
+      // Slow overlapping frequencies → lazy floating paths
+      fx: rnd(0.12, 0.35),
+      fy: rnd(0.08, 0.22),
+      fz: rnd(0.12, 0.35),
+      fx2: rnd(0.25, 0.55),
+      fz2: rnd(0.25, 0.55),
+      amp: rnd(0.9, 1.8),
       interest: rnd(0.4, 1),
       baseScale,
       color,
@@ -139,46 +146,47 @@ export function createCreatures(scene) {
   }
 
   const tmp = new THREE.Vector3()
+  const look = new THREE.Vector3()
 
   return {
     list,
     update(t, dt) {
       for (const c of list) {
         const d = c.userData
-        d.vel.x += Math.sin(t * d.wander + d.phase) * 0.9 * dt
-        d.vel.y += Math.cos(t * d.wander * 0.8 + d.phase) * 0.45 * dt
-        d.vel.z += Math.sin(t * d.wander * 1.1 + d.phase * 2) * 0.9 * dt
-        // Occasional dart so paths feel less circular
-        if (Math.random() < 0.008) {
-          d.vel.x += rnd(-1.5, 1.5)
-          d.vel.y += rnd(-0.6, 0.6)
-          d.vel.z += rnd(-1.5, 1.5)
-        }
-        d.vel.multiplyScalar(0.985)
+        const a = d.amp
+        // Two harmonics per axis so paths drift instead of looping
+        d.targetVel.set(
+          Math.sin(t * d.fx + d.phase) * a + Math.sin(t * d.fx2 + d.phase * 1.7) * a * 0.45,
+          Math.sin(t * d.fy + d.phase * 1.3) * a * 0.35 + Math.cos(t * d.fy * 1.4 + d.phase) * a * 0.2,
+          Math.cos(t * d.fz + d.phase * 0.6) * a + Math.sin(t * d.fz2 + d.phase * 2.1) * a * 0.45,
+        )
 
-        // Soft bounds
+        // Soft bounds — gently steer back
         for (const axis of ['x', 'y', 'z']) {
-          const lim = axis === 'y' ? [ -1.5, 11 ] : [ -20, 20 ]
-          if (c.position[axis] < lim[0]) d.vel[axis] += 1.2 * dt
-          if (c.position[axis] > lim[1]) d.vel[axis] -= 1.2 * dt
+          const lim = axis === 'y' ? [-1.5, 11] : [-20, 20]
+          if (c.position[axis] < lim[0]) d.targetVel[axis] += 1.2
+          if (c.position[axis] > lim[1]) d.targetVel[axis] -= 1.2
         }
 
-        c.position.addScaledVector(d.vel, dt * 4.5)
+        // Ease velocity so motion feels like floating, not swimming hard
+        d.vel.lerp(d.targetVel, 1 - Math.exp(-dt * 1.1))
+        c.position.addScaledVector(d.vel, dt)
 
-        if (d.vel.lengthSq() > 0.001) {
+        if (d.vel.lengthSq() > 0.0004) {
           tmp.copy(d.vel).normalize()
-          const look = c.position.clone().add(tmp)
+          look.copy(c.position).add(tmp)
+          // Blend facing so turns stay fluid
           c.lookAt(look)
         }
 
-        c.rotation.x += d.spin.x * dt * 0.5
-        c.rotation.y += d.spin.y * dt * 0.6
+        c.rotation.x += d.spin.x * dt
+        c.rotation.y += d.spin.y * dt
 
-        c.scale.setScalar(d.baseScale * (1 + Math.sin(t * 2 + d.phase) * 0.06))
+        c.scale.setScalar(d.baseScale * (1 + Math.sin(t * 1.4 + d.phase) * 0.05))
 
         if (d.kind === 'worm') {
           c.children.forEach((ch, i) => {
-            ch.position.y = Math.sin(t * 4 + i * 0.6 + d.phase) * 0.08
+            ch.position.y = Math.sin(t * 2.5 + i * 0.6 + d.phase) * 0.08
           })
         }
       }
