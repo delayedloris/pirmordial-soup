@@ -57,41 +57,6 @@ function makeWorm(color) {
   return group
 }
 
-function makeJelly(color) {
-  const group = new THREE.Group()
-  const bell = new THREE.Mesh(
-    new THREE.SphereGeometry(rnd(0.5, 1), 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    new THREE.MeshStandardMaterial({
-      color,
-      emissive: color,
-      emissiveIntensity: 0.35,
-      roughness: 0.25,
-      transparent: true,
-      opacity: 0.75,
-      side: THREE.DoubleSide,
-    }),
-  )
-  group.add(bell)
-  const tentCount = 5 + ((Math.random() * 5) | 0)
-  for (let i = 0; i < tentCount; i++) {
-    const tent = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.03, 0.01, rnd(1.2, 2.4), 5),
-      new THREE.MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: 0.15,
-        roughness: 0.5,
-      }),
-    )
-    const a = (i / tentCount) * Math.PI * 2
-    tent.position.set(Math.cos(a) * 0.3, -0.9, Math.sin(a) * 0.3)
-    tent.userData.phase = rnd(0, Math.PI * 2)
-    group.add(tent)
-  }
-  group.userData.kind = 'jelly'
-  return group
-}
-
 function makeSpiral(color) {
   const curve = new THREE.CatmullRomCurve3(
     Array.from({ length: 18 }, (_, i) => {
@@ -147,11 +112,11 @@ function makeStar(color) {
   return group
 }
 
-const makers = [makeBlob, makeWorm, makeJelly, makeSpiral, makeStar]
+const makers = [makeBlob, makeWorm, makeSpiral, makeStar]
 
 export function createCreatures(scene) {
   const list = []
-  const COUNT = 28
+  const COUNT = 72
 
   for (let i = 0; i < COUNT; i++) {
     const color = pick(PALETTE)
@@ -161,10 +126,10 @@ export function createCreatures(scene) {
     mesh.scale.setScalar(baseScale)
     mesh.userData = {
       ...mesh.userData,
-      vel: new THREE.Vector3(rnd(-0.4, 0.4), rnd(-0.15, 0.15), rnd(-0.4, 0.4)),
-      spin: new THREE.Vector3(rnd(-0.4, 0.4), rnd(-0.6, 0.6), rnd(-0.3, 0.3)),
+      vel: new THREE.Vector3(rnd(-1.2, 1.2), rnd(-0.5, 0.5), rnd(-1.2, 1.2)),
+      spin: new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.9, 0.9), rnd(-0.5, 0.5)),
       phase: rnd(0, Math.PI * 2),
-      wander: rnd(0.3, 1),
+      wander: rnd(0.8, 2.2),
       interest: rnd(0.4, 1),
       baseScale,
       color,
@@ -180,19 +145,25 @@ export function createCreatures(scene) {
     update(t, dt) {
       for (const c of list) {
         const d = c.userData
-        d.vel.x += Math.sin(t * d.wander + d.phase) * 0.15 * dt
-        d.vel.y += Math.cos(t * d.wander * 0.8 + d.phase) * 0.08 * dt
-        d.vel.z += Math.sin(t * d.wander * 1.1 + d.phase * 2) * 0.15 * dt
-        d.vel.multiplyScalar(0.992)
+        d.vel.x += Math.sin(t * d.wander + d.phase) * 0.9 * dt
+        d.vel.y += Math.cos(t * d.wander * 0.8 + d.phase) * 0.45 * dt
+        d.vel.z += Math.sin(t * d.wander * 1.1 + d.phase * 2) * 0.9 * dt
+        // Occasional dart so paths feel less circular
+        if (Math.random() < 0.008) {
+          d.vel.x += rnd(-1.5, 1.5)
+          d.vel.y += rnd(-0.6, 0.6)
+          d.vel.z += rnd(-1.5, 1.5)
+        }
+        d.vel.multiplyScalar(0.985)
 
         // Soft bounds
         for (const axis of ['x', 'y', 'z']) {
           const lim = axis === 'y' ? [ -1.5, 11 ] : [ -20, 20 ]
-          if (c.position[axis] < lim[0]) d.vel[axis] += 0.4 * dt
-          if (c.position[axis] > lim[1]) d.vel[axis] -= 0.4 * dt
+          if (c.position[axis] < lim[0]) d.vel[axis] += 1.2 * dt
+          if (c.position[axis] > lim[1]) d.vel[axis] -= 1.2 * dt
         }
 
-        c.position.addScaledVector(d.vel, dt * 2.2)
+        c.position.addScaledVector(d.vel, dt * 4.5)
 
         if (d.vel.lengthSq() > 0.001) {
           tmp.copy(d.vel).normalize()
@@ -200,17 +171,10 @@ export function createCreatures(scene) {
           c.lookAt(look)
         }
 
-        c.rotation.x += d.spin.x * dt * 0.3
-        c.rotation.y += d.spin.y * dt * 0.4
+        c.rotation.x += d.spin.x * dt * 0.5
+        c.rotation.y += d.spin.y * dt * 0.6
 
         c.scale.setScalar(d.baseScale * (1 + Math.sin(t * 2 + d.phase) * 0.06))
-
-        if (d.kind === 'jelly') {
-          c.children.forEach((ch, i) => {
-            if (i === 0) return
-            ch.rotation.x = Math.sin(t * 3 + (ch.userData.phase || 0)) * 0.35
-          })
-        }
 
         if (d.kind === 'worm') {
           c.children.forEach((ch, i) => {
